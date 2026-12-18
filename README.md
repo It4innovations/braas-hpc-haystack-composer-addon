@@ -1,211 +1,191 @@
 # BRaaS-HPC-HayStack Composer
 
-A Blender addon that provides a node-based visual interface for composing and generating [HayStack](https://github.com/ingowald/haystack) rendering commands. This addon enables users to create complex scientific visualization workflows through an intuitive node editor.
+A Blender add-on that composes [hayStack](https://github.com/ingowald/haystack) command lines in a node editor. hayStack is a data-parallel renderer built on Barney. You connect data, scene and property nodes to an output node, and the add-on writes the hayStack command into a Blender text block. You can run the command locally, or on an HPC cluster with [BRaaS-HPC](https://github.com/It4innovations/braas-hpc).
 
-## Overview
-
-**BRaaS-HPC-HayStack Composer** is a Blender addon developed by IT4Innovations National Supercomputing Center for creating [HayStack](https://github.com/ingowald/haystack) rendering pipelines. It allows users to visually compose rendering commands through a node-based interface, supporting various data formats including unstructured meshes, volumes, point clouds, and more.
-
-The addon generates executable command-line instructions that can be run locally or on remote HPC clusters via the BRaaS-HPC infrastructure.
+The add-on is developed by IT4Innovations National Supercomputing Center.
 
 ## Features
 
-- **Visual Node-Based Workflow**: Create rendering pipelines by connecting nodes in Blender's node editor
-- **Multiple Data Loaders**: Support for various scientific data formats (UMesh, OBJ, Mini, Spheres, NanoVDB, RAW volumes, etc.)
-- **Render Backends**: Multiple rendering targets including BRaaS-HPC, hsViewer, hsViewerQT, and offline rendering
-- **Auto-Generate Code**: Automatically generate command-line code as you modify node parameters
-- **Remote/Local Support**: Work with both local files and remote HPC filesystem paths
-- **Transfer Function Editor**: Create and manage volume transfer functions using Blender's material nodes
-- **Camera Control**: Integrated camera setup with Blender camera objects
+- **Node editor for hayStack commands.** One node per data file, light, camera or option set.
+- **17 data loader nodes** for the hayStack loaders: unstructured meshes (UMesh, SpatiallyPartitionedUMesh), triangle meshes (OBJ, Mini, TSTri, RGBTris, VMD/HSMesh), particles and primitives (Spheres, Boxes, Cylinders, Capsules, Gadget), volumes (NanoVDB, RAWVolume, TAMR), iso-surface dumps (IsoDump) and a test scene (MaterialsTest).
+- **Two hayStack versions.** The command is generated for the deployed hayStack or for the newer one. Options that the selected version does not know are refused with an error.
+- **Blender objects as input.** The **Camera** node can take a Blender camera, the **Directional Light** node a Blender sun light.
+- **Transfer functions** are edited as a Blender material and written to a hayStack `.xf` file.
+- **Local or remote paths.** With the BRaaS-HPC add-on, you can browse the file system of the cluster and pick remote files.
+- **Errors name the node.** When a node has invalid settings, the error message starts with the name of the node.
 
 ## Requirements
 
-- **Blender**: Version 4.5.0 or higher
-- **Optional**: BRaaS-HPC addon for remote cluster execution
+- **Blender** 5.2 or newer (tested with Blender 5.2.5 LTS and 5.3.0).
+- **hayStack** on the machine that runs the command (the executable `hsBlender`, `hsViewer`, `hsViewerQT` or `hsOffline`).
+- **Optional:** the [BRaaS-HPC](https://github.com/It4innovations/braas-hpc) add-on, to browse remote files on the cluster. Without it, the add-on works with local paths only.
+- **Optional:** the BRaaS-HPC-RenderEngine add-on, for interactive rendering with `hsBlender`. When it is enabled, the **hsBlender(BRaaS-HPC)** node takes the port from it.
 
 ## Installation
 
-1. Download or clone the addon to your local machine
-2. Open Blender
-3. Go to `Edit` → `Preferences` → `Add-ons`
-4. Click `Install...` button
-5. Navigate to the addon folder and select the folder or zip file
-6. Enable the addon by checking the box next to "BRaaS-HPC-HayStackComposer"
+1. Download `braas-hpc-haystack-composer-v5.2.0.zip` from the release.
+2. In Blender, open **Edit > Preferences > Add-ons**, then choose **Install from Disk...** in the drop-down menu (**˅**) in the top-right corner, and select the zip file.
+3. Enable **BRaaS-HPC-HayStackComposer**.
 
-## How to Use
+To build the zip from the sources, zip the folder `addons/braas_hpc_haystack_composer`, so that the zip contains the folder `braas_hpc_haystack_composer/`.
 
-### Getting Started
+## Quick start
 
-1. **Open Node Editor**:
-   - In Blender, switch any area to `Node Editor` (Shift+F3)
-   - From the node editor header, select `HayStack Composer` from the tree type dropdown
+1. Switch an area to the **Node Editor** (`Shift+F3`) and select **HayStack Composer** as the tree type in the header. Click **New** to create a tree.
+2. Press `N` to open the sidebar and open the **HAYSTACK** tab. The **HAYSTACK Composer** panel is there.
+3. Select the hayStack version in the **hayStack** field of the panel (see [hayStack versions](#haystack-versions)).
+4. Press `Shift+A` and add nodes from the categories **DataLoader**, **Scene**, **Property** and **Output**.
+5. Set the file of each data node, and the executable **Path** of the output node.
+6. Connect the **Command** outputs of all nodes to the **Commands** input of the output node. The input accepts up to 100 links.
+7. Click **Generate Tree Code**. The command is written to the text block `<tree name>_command_tree.cmd`. Open it in the **Text Editor**.
 
-2. **Access the Panel**:
-   - In the Node Editor, press `N` to open the sidebar
-   - Navigate to the `HAYSTACK` tab to find the composer panel
-
-### Creating a Basic Rendering Pipeline
-
-#### Step 1: Add Data Loader Nodes
-- Press `Shift+A` in the node editor
-- Navigate to `Add` → `DataLoader` category
-- Select a data loader node (e.g., `UMesh`, `OBJ`, `RAWVolume`, etc.)
-- Configure the file path to your data file
-
-#### Step 2: Add Scene Nodes (Optional)
-- Add a `Camera` node from the `Scene` category
-- Configure camera position, view direction, and field of view
-- Add a `TransferFunction` node for volume rendering
-- Create and configure a material for the transfer function
-
-#### Step 3: Add Property Nodes (Optional)
-- Add a `Properties` node to configure rendering parameters:
-  - Number of frames
-  - Paths per pixel (sampling rate)
-  - Default radius for primitives
-  - Merge options
-- Add an `OutputImage` node to specify output path and resolution
-
-#### Step 4: Add Render Output Node
-- Add a render node from the `Output` category:
-  - **hsBlender(BRaaS-HPC)**: Render on remote HPC cluster
-  - **hsViewer**: Interactive local viewer
-  - **hsViewerQT**: Qt-based interactive viewer
-  - **hsOffline**: Offline batch rendering
-
-#### Step 5: Connect Nodes
-- Connect data loader outputs to the render node input
-- Connect camera and other scene nodes to the render node
-- The render node can accept multiple inputs (up to 100 connections)
-
-#### Step 6: Generate Command
-- Click `Generate Tree Code` button in the HAYSTACK panel
-- The generated command will be saved in a Blender text block
-- Access it from the Text Editor in Blender
-
-### Auto-Generate Mode
-
-Enable automatic code generation for real-time feedback:
-
-1. In the HAYSTACK panel, check `Auto Generate Node Code`
-2. Adjust the FPS slider to control update frequency (1-30 FPS)
-3. Select any node in the tree
-4. As you modify node parameters, code is automatically generated
-5. The generated code appears in a text block named `{TreeName}_command_node.cmd`
-
-### Working with Remote Files
-
-If you have the BRaaS-HPC addon installed:
-
-1. Go to `Edit` → `Preferences` → `Add-ons`
-2. Find `BRaaS-HPC-HayStackComposer` settings
-3. Enable `Remote/Local` toggle for remote file access
-4. In the Node Editor sidebar, use the `Remote` panel to browse remote filesystems
-5. Navigate directories and select files directly from the HPC cluster
-
-## GUI Components
-
-### Node Editor Interface
-
-**HAYSTACK Panel** (Sidebar → HAYSTACK tab):
-- **Generate Tree Code**: Creates full command from entire node tree
-- **Auto Generate Node Code FPS**: Sets refresh rate for auto-generation
-- **Auto Generate Node Code**: Toggle automatic code generation
-- **Generate Node Code**: Generate code for currently selected node only
-- **Active Node**: Displays currently selected node name
-
-**Remote Panel** (when remote mode enabled):
-- **Remote path**: Current path on remote filesystem
-- **File browser**: Navigate and select files from HPC cluster
-
-### Node Categories
-
-#### DataLoader Nodes
-- **UMesh**: Unstructured mesh files (.umesh)
-- **OBJ**: Wavefront OBJ mesh files
-- **Mini**: Mini mesh format files
-- **Spheres**: Raw sphere data with configurable format and radius
-- **TSTri**: Tim Sandstrom triangle files
-- **NanoVDB**: NanoVDB volume files with optional spacing
-- **RAWVolume**: Raw volume data with format, dimensions, and channels
-- **Boxes**: Raw box primitive data
-- **Cylinders**: Raw cylinder primitive data
-- **SpatiallyPartitionedUMesh**: Spatially partitioned unstructured meshes
-
-#### Scene Nodes
-- **Camera**: Define camera position, view direction, up vector, and field of view
-- **TransferFunction**: Volume transfer function using Blender materials
-
-#### Property Nodes
-- **Properties**: Configure rendering parameters
-  - Num. frames: Accumulation frames
-  - Paths per pixel: Sampling rate
-  - Merge umeshes: Merge multiple unstructured meshes
-  - Default Radius: Default sphere/cylinder radius
-  - Measure: Enable performance measurement
-  - ndg: Number of data groups
-  - dpr: Data groups per rank
-  - Head node: Enable head node creation
-- **Output Image**: Specify output filename, directory, and resolution
-
-#### Output Nodes
-- **hsBlender(BRaaS-HPC)**: Render on HPC cluster with hostname and port
-- **hsViewer**: Interactive viewer
-- **hsViewerQT**: Qt-based interactive viewer
-- **hsOffline**: Offline rendering
-
-### Node Socket Types
-
-- **Orange sockets**: HayStack command/data flow connections
-
-## Example Workflow
-
-### Volume Rendering Example
-
-1. Add `RAWVolume` node
-   - Set file path to your .raw volume file
-   - Configure format (e.g., float)
-   - Set dimensions (e.g., 512, 512, 512)
-   - Set channels (e.g., 1)
-
-2. Add `Camera` node
-   - Set camera position (vp)
-   - Set view direction (vi)
-   - Adjust field of view (fovy)
-
-3. Add `TransferFunction` node
-   - Click "Create Material" to generate a transfer function material
-   - Edit the color ramp and opacity curve in the material editor
-   - Specify output .xf filename
-
-4. Add `OutputImage` node
-   - Set output filename (e.g., "render.png")
-   - Set output directory
-   - Set resolution (e.g., 1920, 1080)
-
-5. Add `Properties` node
-   - Set paths per pixel (e.g., 16 for better quality)
-   - Set num. frames for accumulation
-
-6. Add `hsViewer` or `hsBlender(BRaaS-HPC)` node
-   - Set executable path
-   - For BRaaS-HPC: configure hostname and port
-
-7. Connect all nodes to the render node input
-
-8. Click "Generate Tree Code" to create the command
-
-## Generated Command Structure
-
-The addon generates command-line arguments that follow this general structure:
+The command has this structure:
 
 ```
-<executable_path> <data_files> --camera <vp> <vi> <vu> -fovy <angle> -xf <transfer_function> -o <output_path> -res <width> <height> --num-frames <frames> --paths-per-pixel <spp> [additional_options]
+<output node Path> <options of the Scene and Property nodes> <data URLs of the DataLoader nodes>
 ```
+
+Options come before the data, because hayStack applies options such as `--default-radius` only to the data after them.
+
+Use one output node per tree. If a tree has more than one, **Generate Tree Code** uses only the first one found. **Generate Node Code** on an output node writes the command that ends at that node.
+
+## hayStack versions
+
+The **hayStack** field in the **HAYSTACK Composer** panel selects the hayStack version the command is generated for:
+
+| | mj/blender (deployed) | mj/blender_cycles (newer) |
+|---|---|---|
+| Use for | the hayStack deployed on the cluster, interactive rendering with BRaaS-HPC | offline rendering (`hsOffline`) |
+| NanoVDB (`nvdb://`) | yes | yes |
+| Gadget (`gadget://`) | no | yes |
+| Environment Map (`-env`) | yes | no (its `hsBlender` ignores `-env`) |
+| Data Mode (`-dp`, `-dr`) | yes; `-dp` is added when no data mode is set | no; one data group unless **ndg** is set |
+| Single GPU, Background off, Color Map, Ambient (`-sg`, `--no-bg`, `-cm`, `--ambient`) | yes | no |
+| Backend **Native** (`-native`) | yes | yes |
+| BRaaS-HPC interactive rendering | yes | no |
+
+When you select the newer version, the panel shows a warning: its `hsBlender` uses the old hayStack protocol and does not work with BRaaS-HPC interactive rendering (BRaaS-HPC-RenderEngine).
+
+When a node uses a feature that the selected version does not have, **Generate Tree Code** stops with an error, for example `Gadget: gadget:// needs hayStack mj/blender_cycles (newer); ...`.
+
+## Panels
+
+**HAYSTACK Composer** (sidebar, **HAYSTACK** tab):
+
+- **hayStack**: the hayStack version.
+- **Generate Tree Code**: writes the command of the whole tree to `<tree name>_command_tree.cmd`. With local paths, it also writes the `.xf` files of all **TransferFunction** nodes that have a material.
+- **Active Node**: the name of the selected node.
+- **Generate Node Code**: writes the code of the selected node to `<tree name>_command_node.cmd`: its own options or data URL (for example `-xf /data/tf.xf`), or, for an output node, the whole command that ends at that node. An error in the node is reported and the text block is left unchanged.
+- **Auto Generate Node Code**: while it is on, the code of the selected node is written to the same text block **Auto Generate Node Code FPS** times per second, so you can watch it in the **Text Editor** while you edit the node.
+
+**Remote** (sidebar, **Node** tab): the remote file browser. It is shown when remote paths are enabled and a HayStack node is selected. See [Remote files](#remote-files).
+
+## Nodes
+
+`N@` is the number of parts (**Parts**). hayStack splits the data into this many parts and distributes them over the data groups.
+
+### DataLoader
+
+| Node | Generates | Settings |
+|---|---|---|
+| **UMesh** | `<file>.umesh` | The file must end with `.umesh` (lower case). |
+| **OBJ** | `<file>.obj` | The file must end with `.obj`. |
+| **Mini** | `<file>.mini` | The file must end with `.mini`. |
+| **Spheres** | `spheres://N@<file>:format=...` | **Format**: `xyz` (3 floats), `XYZ` (3 doubles), `xyzf` (position and scalar), `xyzi` (position and type), `pcr` (position, color, radius), `dlaf`. **Radius** (off: `--default-radius` of the Properties node), **Begin**, **Count**, **End**, **Skip Bytes** (header size, not for dlaf), **Skip** (dlaf only), **Map** (scalar range for colors, xyzf only). |
+| **TSTri** | `ts.tri://N@<file>` | **Parts**, **Count** (0 = all triangles). |
+| **NanoVDB** | `nvdb://1@<file>` | Always one part. The first grid of the file is loaded whole and placed by its own transform. **Parts**, **Spacing** and **Extract** are ignored (kept for files saved with older versions). |
+| **RAWVolume** | `raw://N@<file>:format=...:dims=x,y,z:channels=1` | **Format**: `uint8`, `byte`, `float`, `f`, `uint16`, or `auto` (taken from the file name). **Dims** (off: read from `_<x>x<y>x<z>_` in the file name). **Channels**: 1, or 4 (color from the uint8 files `<file>.r`, `.g`, `.b`). **Extract**: lower corner and size of a sub-volume (size 0 = up to the end). **IsoValue**: extract an iso-surface. |
+| **Boxes** | `boxes://N@<file>` | **Parts**, **Begin**. |
+| **Cylinders** | `cylinders://N@<file>:translate=x,y,z` | `.swc` neuron files or `.raw` transforms. **Sample** loads the built-in sample. **Scale** and **Translate** apply to `.swc` files. hayStack loads the whole file in every part. |
+| **SpatiallyPartitionedUMesh** | `spumesh://<prefix>` | Loads `<prefix>.domains` and `<prefix>_00000.umesh`, ... |
+| **Capsules** | `capsules://N@<file>` | `.caps` files. **Parts**, **Begin**, **Count**. |
+| **TAMR** | `tamr://<file>` | AMR volume. It cannot be split into parts. |
+| **IsoDump** | `iso-dump://N@<prefix>` | Part i is read from `<prefix><i>.vertex_coords.f3`, `.vertex_scalars.f1` and `.triangle_indices.i3`. **Map From**: scalar range for colors. |
+| **RGBTris** | `rgbtris://N@<file>` | Triangles with per-vertex colors (`.rgbtris`). |
+| **VMD/HSMesh** | `vmdspheres://N@<file>.vmdspheres`, ... | **Format**: `vmdspheres`, `vmdcyls`, `vmdmesh`, `hsmesh`. The file must have the matching extension. Only `vmdspheres` can be split into parts. |
+| **MaterialsTest** | `materialsTest://N@` | Built-in test scene: 10x10 spheres of varying roughness and metallic. |
+| **Gadget** | `gadget://<file>:format=spheres` | Newer hayStack only. **Format**: `spheres` or `nanovdb` (density grid, with **Grid** resolution). **Radius**, **ParticleType**, and the Gadget I/O settings **MaxMemSize**, **BufferSize**, **PartAllocFactor** (written only when changed). |
+
+Keys are added only when they are set, for example `:radius=1.0` or `:count=1000`. A URL without keys that ends with an extension hayStack dispatches by (such as `boxes://x.raw`) gets the key `:nodispatch=1`, so that hayStack uses the loader of the node.
+
+### Scene
+
+| Node | Generates | Settings |
+|---|---|---|
+| **Camera** | `--camera vpx vpy vpz vix viy viz vux vuy vuz -fovy <deg>` | Set a perspective Blender camera in **Camera** to take the position, target (focus distance or 1 ahead), up vector and vertical field of view from it. Otherwise set **vp**, **vi**, **vu** and **fovy**. Ignored by `hsBlender`, which uses the Blender view. |
+| **TransferFunction** | `-xf <file>` | **Create Material** creates a material with a Color Ramp, a Float Curve (opacity) and the values **DomainX**, **DomainY** and **Base Density**. **Write XF File** writes the material to the local **XF** file. |
+| **Environment Map** | `-env <file>.mini` | Deployed hayStack only. |
+| **Directional Light** | `--dir-light dx dy dz r g b` | Set a Blender sun light in **Sun** to take the direction and color * strength from it. Otherwise set **Direction**, **Color** and **Strength**. Use one node per light. |
+
+### Property
+
+| Node | Generates | Settings |
+|---|---|---|
+| **Properties** | `--num-frames`, `--paths-per-pixel`, `--default-radius`, `-ndg` or `-dp`/`-dr`, `-dpr`, `--merge-umeshes` or `--no-mum`, ... | **Num. frames** (1 for interactive use), **Paths per pixel**, **Merge umeshes**, **Default Radius**, **Measure** (`--measure`, ignored by hsBlender), **ndg** (number of data groups, 0 = automatic), **Data Mode** (Data Parallel `-dp` or Data Replicated `-dr`, used when ndg is 0), **dpr** (data groups per rank), **Head node** (`--create-head-node`), **Backend** (Default, ANARI `-anari`, Native `-native`). Deployed hayStack only: **Single GPU** (`-sg`), **Background** (off: `--no-bg`), **Color Map** (`-cm`), **Ambient** (`--ambient`). |
+| **Output Image** | `-o <Path>/<Name> -res <x> <y>` | For hsViewer and hsOffline. Ignored by hsBlender, which renders the size of the Blender view. |
+
+### Output
+
+| Node | Generates |
+|---|---|
+| **hsBlender(BRaaS-HPC)** | `<Path> ... -port <port>`. hsBlender is the render server for BRaaS-HPC interactive rendering. |
+| **hsViewer** | `<Path> ...` |
+| **hsViewerQT** | `<Path> ...` |
+| **hsOffline** | `<Path> ...` |
+
+**Path** is the hayStack executable.
+
+The **hsBlender(BRaaS-HPC)** node shows **Path** and **Port**:
+
+- When the BRaaS-HPC-RenderEngine add-on is enabled, **Port** is its scene setting **Render Properties > Server > Port**, with the note *From BRaaS-HPC-RenderEngine*. Changing it in the node changes that scene setting, so hsBlender and the render engine use the same port.
+- Otherwise **Port** is the port of the node (default 8000, the default of BRaaS-HPC-RenderEngine).
+
+hsBlender listens on all network interfaces, so the node writes no host name. The **Hostname** setting of older versions is no longer shown or used.
+
+## Paths
+
+- Each node has a local **File** and a remote **File**. The add-on preference selects which one is used.
+- A path must not contain `:`, because `:` separates the keys of a hayStack URL.
+- On Windows, the drive colon of a local path is written as `$` (`C:/data/x.raw` becomes `C$/data/x.raw`). The Windows build of hayStack turns it back into `:`.
+- With remote paths (or Blender on Linux), the command runs with bash on the cluster (`command.sh`), so every argument is quoted for the shell: paths with spaces or shell characters stay one argument. A leading `~/` is the home directory, also inside a data URL (`raw://~/data/x.raw` is written as `raw://"$HOME"/...`).
+- **Generate Tree Code** warns when the command contains Windows paths: they do not exist on the cluster.
+- hayStack recognizes some files only by their lower-case extension (`.umesh`, `.obj`, `.mini` and the VMD/HSMesh formats). The add-on checks the extension and reports a wrong one.
+
+## Remote files
+
+1. Install and enable the BRaaS-HPC add-on, and select a cluster preset in it.
+2. In **Edit > Preferences > Add-ons > BRaaS-HPC-HayStackComposer**, enable **Remote Paths** under **Remote/Local**. The nodes now show the remote **File**.
+3. Select a HayStack node. In the sidebar, open the **Node** tab and the **Remote** panel.
+4. Enter the **Remote path** and click **Update remote files** to list it. Clicking it again lists the same folder again. Click a folder to open it, or `..` to go up. Click a file to set it as the remote **File** of the selected node. For the **Output Image** node, opening a folder sets its remote **Path**.
+
+With remote paths, **Generate Tree Code** does not write `.xf` files. Click **Write XF File** (it writes the local **XF** file) and copy the file to the remote **File** of the **TransferFunction** node yourself.
+
+## Example: volume rendering with hsOffline
+
+1. Select **mj/blender (deployed)** in the **hayStack** field.
+2. Add a **RAWVolume** node. Set the **File**, **Format** `float`, **Dims** `512, 512, 512` and **Parts** `4`.
+3. Add a **TransferFunction** node. Click **Create Material**, edit the Color Ramp and the Float Curve of the material in the Shader Editor, and set the **XF** file.
+4. Add a **Camera** node. Set **vp**, **vi**, **vu** and **fovy**, or a Blender camera in **Camera**.
+5. Add an **Output Image** node. Set **Name**, **Path** and **Resolution**.
+6. Add a **Properties** node. Set **Paths per pixel** to 16.
+7. Add an **hsOffline** node and set its **Path** to the `hsOffline` executable.
+8. Connect all nodes to the **Commands** input of **hsOffline** and click **Generate Tree Code**.
+
+The text block then contains a command such as:
+
+```
+/path/to/hsOffline -xf /data/TFMaterial.xf --camera 0.0 -10.0 0.0 0.0 0.0 0.0 0.0 0.0 1.0 -fovy 30.0 -o /data/render.png -res 1920 1080 --num-frames 1 --paths-per-pixel 16 --default-radius 0.1 -dp -dpr 0 --no-mum raw://4@/data/volume.raw:format=float:dims=512,512,512:channels=1
+```
+
+The options appear in the order of the links.
 
 # License
-This software is licensed under the terms of the [GNU General Public License](https://github.com/It4innovations/braas-hpc/blob/main/LICENSE).
+This software is licensed under the terms of the [GNU General Public License v3.0 or later](LICENSE).
 
 
 # Acknowledgement
 This work was supported by the Ministry of Education, Youth and Sports of the Czech Republic through the e-INFRA CZ (ID:90254).
+
+
+# Development
+AI agent harnesses were used for selected development, testing, and optimization tasks.
