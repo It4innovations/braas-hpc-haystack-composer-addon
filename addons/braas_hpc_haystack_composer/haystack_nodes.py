@@ -80,7 +80,7 @@ def write_text_block(text_name, code):
 
 # hayStack branches the command line is generated for (tree property 'haystack_version').
 # BLENDER: mj/blender, deployed on the cluster (hsBlender knows -dp/-dr/-sg/-cm/--ambient/--no-bg/-native
-#          and nvdb:// (deployed with the NanoVDB patch haystack_blender_nanovdb.patch),
+#          and nvdb://,
 #          aborts with more than one MPI rank when none of -ndg/-dp/-dr is given).
 # BLENDER_CYCLES: mj/blender_cycles (newer; adds gadget://, but its hsBlender
 #          knows none of the options above except -native (with the NanoVDB fix patch),
