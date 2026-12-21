@@ -253,11 +253,12 @@ class HayStackComposerNodeTree(NodeTree):
         default=HAYSTACK_VERSION_DEPLOYED,
     )
 
-    def generate_command_tokens(self, render_node=None):
+    def generate_command_tokens(self, render_node=None, visited=None):
         """Returns the command line tokens (render node path, options, then content URLs).
 
         render_node is the render (output) node the command is generated for;
-        by default the first one of the tree.
+        by default the first one of the tree. The nodes of the command are added
+        to visited (a set) when it is given.
         """
         # Find render node
         if render_node is None:
@@ -271,7 +272,7 @@ class HayStackComposerNodeTree(NodeTree):
 
         options = []
         contents = []
-        self._generate_node_code(render_node, set(), options, contents)
+        self._generate_node_code(render_node, set() if visited is None else visited, options, contents)
 
         # hayStack (mj/blender) aborts with more than one MPI rank when no data mode
         # is given (e.g. no Properties node): default to data parallel.
@@ -2408,6 +2409,9 @@ class HayStackRenderBRAASHPCNode(HayStackRenderBaseNode):
             col.label(text="From BRaaS-HPC-RenderEngine", icon='INFO')
         else:
             col.prop(self, "port")
+        # settings of the tree that a running server does not use before it is started again
+        from . import scene_update
+        scene_update.draw_restart(layout, self.id_data, short=True)
 
 class HayStackRenderViewerNode(HayStackRenderBaseNode):
     bl_idname = 'HayStackRenderViewerNodeType'

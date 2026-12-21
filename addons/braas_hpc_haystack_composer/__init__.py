@@ -40,16 +40,19 @@ def register():
     """Registers the preferences first, then the node tree, nodes and UI."""
     from . import haystack_pref
     from . import haystack_nodes
+    from . import scene_update
 
     haystack_pref.register()
     haystack_nodes.register()
+    scene_update.register()
 
 def unregister():
     """Unregisters in reverse order; a failure of one module does not skip the other."""
     from . import haystack_pref
     from . import haystack_nodes
+    from . import scene_update
 
-    for module in (haystack_nodes, haystack_pref):
+    for module in (scene_update, haystack_nodes, haystack_pref):
         try:
             module.unregister()
         except RuntimeError as e:

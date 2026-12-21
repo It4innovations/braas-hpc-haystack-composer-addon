@@ -78,6 +78,8 @@ When a node uses a feature that the selected version does not have, **Generate T
 - **Generate Node Code**: writes the code of the selected node to `<tree name>_command_node.cmd`: its own options or data URL (for example `-xf /data/tf.xf`), or, for an output node, the whole command that ends at that node. An error in the node is reported and the text block is left unchanged.
 - **Auto Generate Node Code**: while it is on, the code of the selected node is written to the same text block **Auto Generate Node Code FPS** times per second, so you can watch it in the **Text Editor** while you edit the node.
 
+**Running Server** (sidebar, **HAYSTACK** tab, trees with an **hsBlender** node): **Apply Scene**, **Reload Data**, **Auto Apply**, **Delay** and **Release Old Scene First**, see [Changing the scene of a running server](#changing-the-scene-of-a-running-server).
+
 **Remote** (sidebar, **Node** tab): the remote file browser. It is shown when remote paths are enabled and a HayStack node is selected. See [Remote files](#remote-files).
 
 ## Nodes
@@ -178,6 +180,29 @@ The text block then contains a command such as:
 ```
 
 The options appear in the order of the links.
+
+## Changing the scene of a running server
+
+hsBlender can replace its whole scene while it runs, so you can add, remove and change any nodes without starting it again:
+
+1. Start hsBlender with the command from **Generate Tree Code**, and start the interactive rendering in Blender (BRaaS-HPC-RenderEngine).
+2. Change the tree or the transfer function material.
+3. Click **Apply Scene** in the **Running Server** panel (sidebar, **HAYSTACK** tab). The scene is written to the text block `<tree name>_command_scene.cmd`, which is set as the **Command Script** of BRaaS-HPC-RenderEngine and sent to the server. Do not edit this text: the server ignores a changed one.
+
+- **Auto Apply** applies the scene when the tree has not changed for the **Delay**. An incomplete tree is not sent. Only one tree can use it.
+- **Reload Data** makes the whole scene again and reads all data files again.
+- **Release Old Scene First**: normally the old and the new scene are in the GPU memory together for a moment. With this option the server releases the old scene first. Use it when you replace data that fills the GPU memory.
+
+How the server updates the scene:
+- Only new or changed data files are read. A volume that is in both scenes stays in the GPU memory and is not uploaded again.
+- The values of the **TransferFunction** material are part of the scene: you do not have to write and copy the `.xf` file. When only the transfer function changes, the update is immediate. Without a material, the server reads the `.xf` file.
+- If the new scene has an error, for example a missing file, the server keeps the current scene. Its messages start with `@scene` in `command.log` of the job.
+- The image stands still while the server reads new data.
+- When the GPU memory is not sufficient, the renderer can end the server. Start it again in this case.
+
+Start the server again after changing the port, **Head node** or **Single GPU**. The add-on shows **Restart server** on the **hsBlender** node and, with the reasons, in the **Running Server** panel. The settings are compared with the command of the running server (BRaaS-HPC-Interactive), or with the command generated last when the server was started in another way.
+
+Requirements: hayStack `mj/blender` with the ANARI backend (not **Native**), built from sources that contain `viewer/blender/SceneServer.cpp`. An older hsBlender ignores the scene, and `command.log` has no `@scene` message.
 
 # License
 This software is licensed under the terms of the [GNU General Public License v3.0 or later](LICENSE).
